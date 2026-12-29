@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>量化交易终端 · 电脑版</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0b0e14;color:#d6deeb;font:13px/1.45 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;height:100vh;overflow:hidden}
+.up{color:#16c784}.dn{color:#ea3943}.muted{color:#7a8699}.red{color:#ea3943}
+.top{height:42px;background:#111722;border-bottom:1px solid #1e2736;display:flex;align-items:center;gap:18px;padding:0 14px}
+.logo{font-weight:700;font-size:15px;color:#fff}.nav{display:flex;gap:4px}.nav span{padding:5px 12px;border-radius:4px;cursor:pointer;color:#9fb0c3}.nav span.on{background:#1c2a42;color:#fff}
+.top .r{margin-left:auto;display:flex;gap:12px;align-items:center}
+.badge{background:#132b1e;color:#16c784;padding:3px 9px;border-radius:3px;font-size:12px}
+button{background:#1c2a42;color:#d6deeb;border:1px solid #2a3a55;padding:5px 12px;border-radius:4px;cursor:pointer}
+.main{display:grid;grid-template-columns:3fr 9fr;gap:8px;padding:8px;height:calc(100vh - 42px)}
+.panel{background:#111722;border:1px solid #1e2736;border-radius:6px;padding:10px;overflow:auto}
+.panel h3{font-size:13px;color:#fff;margin-bottom:8px;display:flex;justify-content:space-between}
+.left{display:flex;flex-direction:column;gap:8px;min-height:0}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}.tabs span{padding:4px 9px;background:#0b0e14;border:1px solid #1e2736;border-radius:3px;cursor:pointer;font-size:12px}.tabs span.on{background:#1c2a42;color:#fff;border-color:#4da3ff}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th{color:#7a8699;text-align:right;padding:5px 6px;font-weight:400;border-bottom:1px solid #1e2736}th:first-child,td:first-child{text-align:left}
+td{padding:6px;border-bottom:1px solid #151d2b;text-align:right;font-variant-numeric:tabular-nums}
+tr.coin{cursor:pointer}tr.coin:hover{background:#162033}tr.coin.on{background:#1c2a42}
+.score{display:inline-block;min-width:30px;text-align:center;padding:1px 5px;border-radius:3px;background:#243656}
+.right{display:grid;grid-template-rows:minmax(300px,1.5fr) minmax(180px,1fr);gap:8px;min-height:0}
+.chartwrap{display:flex;flex-direction:column}.charthead{display:flex;gap:16px;align-items:baseline;margin-bottom:6px}
+.charthead b{font-size:17px;color:#fff}.charthead .px{font-size:17px}
+#kline{flex:1;width:100%;min-height:220px;background:#0b0e14;border-radius:4px}
+.bottom{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;min-height:0}
+.kv{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #151d2b}
+input{background:#0b0e14;border:1px solid #2a3a55;color:#fff;padding:6px 8px;border-radius:4px;width:100%}
+.row{display:flex;gap:8px;margin:7px 0}.row>*{flex:1}
+.buy{background:#16c784;color:#04150c;font-weight:700;border:0;padding:9px}.sell{background:#ea3943;color:#fff;font-weight:700;border:0;padding:9px}
+.news div{padding:6px 0;border-bottom:1px solid #151d2b}.news small{color:#7a8699}
+label{font-size:12px;color:#7a8699;display:block;margin-top:7px}
+.switch{display:flex;align-items:center;gap:8px;margin:8px 0}.switch input{width:auto}
+@media(max-width:1023px){body{overflow:auto}.main{grid-template-columns:1fr;height:auto}.bottom{grid-template-columns:1fr}}
+</style></head><body>
+<header class="top"><div class="logo">量化交易</div><nav class="nav"><span class="on">交易</span><span>看板</span><span>图表</span><span>设置</span></nav>
+<div class="r"><span class="badge" style="background:#3a1418;color:#ff6b74">真实交易 · 真钱 · 盈亏自负</span><span id="clock" class="muted"></span><button onclick="loadAll()">刷新行情</button></div></header>
+<div class="main">
+  <div class="left">
+    <section class="panel" style="flex:1.4"><div class="tabs" id="tabs"></div><div id="tabbody"></div></section>
+    <section class="panel" style="flex:1">
+      <h3>自选 · 10币 <span class="muted" id="src">欧易公开行情</span></h3>
+      <table><thead><tr><th>品种</th><th>现价</th><th>24h%</th><th>AI分</th></tr></thead><tbody id="coins"><tr><td colspan="4" class="muted">加载中…</td></tr></tbody></table>
+    </section>
+  </div>
+  <div class="right">
+    <section class="panel chartwrap">
+      <div class="charthead"><b id="pair">BTC/USDT</b><span class="px" id="px">--</span><span id="chg"></span><span class="muted">5分钟K线 · 欧易</span><span class="muted" id="kmsg"></span></div>
+      <canvas id="kline"></canvas>
+    </section>
+    <div class="bottom">
+      <section class="panel"><h3>AI推荐 <span id="aiscore" class="score">--</span></h3><div id="ai" class="muted">等待K线数据…</div></section>
+      <section class="panel"><h3>真实交易 <span class="red">真钱 · 盈亏自负</span></h3>
+        <p class="red" style="font-size:12px">密钥只存本机浏览器，绝不上传服务器。只开交易权限，绝不开提现权限！</p>
+        <label>欧易 API Key</label><input id="ak" type="password" autocomplete="off">
+        <label>Secret Key</label><input id="sk" type="password" autocomplete="off">
+        <label>Passphrase</label><input id="pp" type="password" autocomplete="off">
+        <div class="row"><button onclick="saveKeys()">保存密钥到本机</button><button onclick="clearKeys()">清除密钥</button></div>
+        <div class="row"><button onclick="loadBalance()">查真实余额</button><button onclick="loadPending()">查挂单</button></div>
+        <div class="kv"><span>USDT可用</span><b id="bal">未连接</b></div>
+        <div class="kv"><span>持仓市值(估)</span><b id="posval">--</b></div>
+        <label>订单类型</label><select id="otype" style="width:100%;background:#0b0e14;color:#fff;border:1px solid #2a3a55;padding:6px;border-radius:4px"><option value="market">市价</option><option value="limit">限价</option></select>
+        <label>限价价格（限价单填）</label><input id="lpx" type="number" step="any">
+        <label>下单金额 USDT（卖出按此金额折算数量）</label><input id="amt" type="number" value="100" min="5">
+        <div class="row"><button class="buy" onclick="realTrade(1)">真实买入</button><button class="sell" onclick="realTrade(-1)">真实卖出</button></div>
+        <label>AI自动：买入阈值 / 卖出阈值</label><div class="row"><input id="thBuy" type="number" value="65"><input id="thSell" type="number" value="35"></div>
+        <label>单笔上限 USDT / 止损% / 止盈%</label><div class="row"><input id="maxAmt" type="number" value="100"><input id="slPct" type="number" value="5"><input id="tpPct" type="number" value="10"></div>
+        <label class="switch"><input type="checkbox" id="auto" onchange="toggleAuto(this)"> AI量化自动真实交易（默认关）</label>
+        <button class="sell" style="width:100%" onclick="emergencyStop()">紧急停止自动交易</button>
+        <div id="tmsg" class="muted" style="margin-top:6px"></div>
+        <h3 style="margin-top:12px">真实持仓（账户币种）</h3><div id="pos" class="muted">填密钥后查余额显示</div>
+        <h3 style="margin-top:12px">当前挂单</h3><div id="pending" class="muted">暂无</div>
+        <h3 style="margin-top:12px">下单记录（本机）</h3><div id="trades" class="muted">暂无</div>
+      </section>
+      <section class="panel news"><h3>实时新闻 <span class="muted">东方财富快讯</span></h3><div id="news" class="muted">加载中…</div></section>
+    </div>
+  </div>
+</div>
+<script>
+const COINS=["BTC","ETH","SOL","XRP","DOGE","ADA","AVAX","LINK","DOT","LTC"];
+let cur="BTC",tickers={},candles={},scores={};
+let acct={bal:0,pos:{},trades:JSON.parse(localStorage.getItem("quant_trades")||"[]"),auto:false};
+let keys=JSON.parse(localStorage.getItem("okx_keys")||"null");
+if(keys){document.getElementById("ak").value=keys.ak;document.getElementById("sk").value=keys.sk;document.getElementById("pp").value=keys.pp}
+function saveKeys(){keys={ak:akEl.value.trim(),sk:skEl.value.trim(),pp:ppEl.value.trim()};localStorage.setItem("okx_keys",JSON.stringify(keys));tmsg("密钥已存本机浏览器，未上传任何服务器")}
+function clearKeys(){keys=null;localStorage.removeItem("okx_keys");akEl.value=skEl.value=ppEl.value="";tmsg("密钥已清除")}
+const akEl=document.getElementById("ak"),skEl=document.getElementById("sk"),ppEl=document.getElementById("pp");
+function tmsg(m){document.getElementById("tmsg").textContent=m}
+async function sign(ts,method,path,body){
+  const enc=new TextEncoder();
+  const key=await crypto.subtle.importKey("raw",enc.encode(keys.sk),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  const sig=await crypto.subtle.sign("HMAC",key,enc.encode(ts+method+path+body));
+  return btoa(String.fromCharCode(...new Uint8Array(sig)));
+}
+async function okxPrivate(method,path,bodyObj){
+  if(!keys||!keys.ak)throw new Error("先填并保存API密钥");
+  const body=bodyObj?JSON.stringify(bodyObj):"",ts=new Date().toISOString();
+  const r=await fetch("https://www.okx.com"+path,{method,headers:{"Content-Type":"application/json","OK-ACCESS-KEY":keys.ak,"OK-ACCESS-SIGN":await sign(ts,method,path,body),"OK-ACCESS-TIMESTAMP":ts,"OK-ACCESS-PASSPHRASE":keys.pp},body:body||undefined});
+  const j=await r.json();if(j.code!=="0")throw new Error(j.msg||JSON.stringify(j));return j.data;
+}
+async function loadBalance(){
+  try{const d=await okxPrivate("GET","/api/v5/account/balance");
+    const det=d[0].details;acct.pos={};
+    det.forEach(x=>{if(+x.availBal>0)acct.pos[x.ccy]={qty:+x.availBal,avg:tickers[x.ccy]?.last||0}});
+    acct.bal=+(det.find(x=>x.ccy==="USDT")?.availBal||0);renderAcct();tmsg("余额已更新 "+new Date().toLocaleTimeString("zh-CN"));
+  }catch(e){tmsg("查余额失败："+e.message)}
+}
+async function loadPending(){
+  try{const d=await okxPrivate("GET","/api/v5/trade/orders-pending?instType=SPOT");
+    document.getElementById("pending").innerHTML=d.length?d.map(o=>`<div class="kv"><span>${o.instId} ${o.side} ${o.sz} @ ${o.px}</span><button onclick="cancelOrder('${o.instId}','${o.ordId}')">撤单</button></div>`).join(""):"无挂单";
+  }catch(e){tmsg("查挂单失败："+e.message)}
+}
+async function cancelOrder(instId,ordId){
+  if(!confirm("确认撤单 "+instId+"？"))return;
+  try{await okxPrivate("POST","/api/v5/trade/cancel-order",{instId,ordId});tmsg("已撤单");loadPending()}catch(e){tmsg("撤单失败："+e.message)}
+}
+async function realTrade(side,amtOverride,coinOverride,autoFlag){
+  const c=coinOverride||cur,px=tickers[c]?.last;if(!px){tmsg("无行情，不能下单");return}
+  let amt=Math.min(amtOverride||+document.getElementById("amt").value,+document.getElementById("maxAmt").value||1e9);
+  const type=document.getElementById("otype").value;
+  if(!autoFlag&&!confirm(`真实交易确认：${side>0?"买入":"卖出"} ${c}/USDT 约 ${amt} USDT（真钱！）`))return;
+  const body={instId:c+"-USDT",tdMode:"cash",side:side>0?"buy":"sell",ordType:type};
+  if(type==="market"){body.sz=side>0?String(amt):String(+(amt/px).toFixed(6));if(side>0)body.tgtCcy="quote_ccy"}
+  else{const lp=+document.getElementById("lpx").value;if(!lp){tmsg("限价单请填价格");return}body.px=String(lp);body.sz=String(+(amt/lp).toFixed(6))}
+  try{const d=await okxPrivate("POST","/api/v5/trade/order",body);
+    acct.trades.unshift({time:new Date().toLocaleTimeString("zh-CN"),side,coin:c,amt,px,ordId:d[0].ordId});
+    localStorage.setItem("quant_trades",JSON.stringify(acct.trades.slice(0,50)));renderAcct();tmsg("下单成功 ordId="+d[0].ordId);loadBalance();loadPending();
+  }catch(e){tmsg("下单失败："+e.message)}
+}
+function toggleAuto(el){
+  if(el.checked){if(!confirm("开启AI量化自动真实交易？\nAI评分达阈值将自动用真钱下单，盈亏自负。单笔上限以页面设置为准。")){el.checked=false;return}}
+  acct.auto=el.checked;tmsg(acct.auto?"自动真实交易已开启":"自动真实交易已关闭");
+}
+function emergencyStop(){acct.auto=false;document.getElementById("auto").checked=false;tmsg("已紧急停止自动交易（已下订单不受影响，可在挂单里撤单）")}
+let lastAuto={};
+async function loadNews(){
+  const el=document.getElementById("news");
+  try{
+    const r=await fetch("https://np-weblist.eastmoney.com/comm/web/getFastNewsList?client=web&biz=web_724&fastColumn=102&pageSize=12&req_trace="+Date.now());
+    const j=await r.json(),list=j?.data?.fastNewsList||[];
+    if(!list.length)throw new Error("empty");
+    el.innerHTML=list.map(n=>`<div>${n.title}<br><small>${n.showTime||""}</small></div>`).join("");
+  }catch(e){el.innerHTML='<span class="muted">新闻暂无（接口拉取失败，不编造）</span>'}
+}
+const TABS=["交易对","AI推荐","状态","绩效","余额","复利","数据源","交易对列表","锁定"];
+let tab="复利";
+function renderTabs(){
+  document.getElementById("tabs").innerHTML=TABS.map(t=>`<span class="${t===tab?"on":""}" onclick="tab='${t}';renderTabs()">${t}</span>`).join("");
+  const b=document.getElementById("tabbody");
+  if(tab==="复利"){
+    b.innerHTML=`<h3>复利计算器</h3>
+    <label>本金 USDT</label><input id="cp" type="number" value="1000">
+    <label>每期收益率 %</label><input id="cr" type="number" value="3" step="0.1">
+    <label>期数</label><input id="cn" type="number" value="24">
+    <label>每期定投 USDT</label><input id="cd" type="number" value="100">
+    <label>目标金额 USDT</label><input id="ct" type="number" value="10000">
+    <div class="row"><button onclick="compound()">计算复利</button></div>
+    <canvas id="ccurve" style="width:100%;height:110px;background:#0b0e14;border-radius:4px"></canvas>
+    <div id="cout" style="margin-top:8px"></div>`;
+    compound();
+  }else if(tab==="余额"||tab==="绩效"){
+    const pv=Object.entries(acct.pos).reduce((a,[c,p])=>a+p.qty*(tickers[c]?.last||p.avg),0),tot=acct.bal+pv;
+    b.innerHTML=`<h3>${tab}（真实账户）</h3><div class="kv"><span>USDT可用</span><b>${fmt(acct.bal)} USDT</b></div>
+    <div class="kv"><span>持仓市值估</span><b>${fmt(pv)} USDT</b></div>
+    <div class="kv"><span>下单记录</span><b>${acct.trades.length} 笔</b></div>
+    <div class="row"><button onclick="loadBalance()">刷新真实余额</button></div>`;
+  }else if(tab==="AI推荐"){
+    b.innerHTML="<h3>AI推荐排行</h3>"+COINS.map(c=>[c,scores[c]?.score]).sort((a,b)=>(b[1]||0)-(a[1]||0))
+      .map(([c,s])=>`<div class="kv"><span>${c}/USDT</span><span class="score">${s??"--"}</span></div>`).join("");
+  }else if(tab==="状态"){
+    b.innerHTML=`<h3>状态</h3><div class="kv"><span>行情源</span><b>欧易公开API</b></div>
+    <div class="kv"><span>模式</span><b class="red">AI量化真实交易（真钱）</b></div>
+    <div class="kv"><span>自动交易</span><b>${acct.auto?"开":"关"}</b></div>
+    <div class="kv"><span>密钥状态</span><b>${keys?"已存本机":"未填"}</b></div>
+    <p class="red" style="margin-top:8px">真实交易盈亏自负。密钥只存本机，只开交易权限，绝不开提现权限。</p>
+    <h3 style="margin-top:10px">A股指数（东方财富直连）</h3><div id="ashare" class="muted">加载中…</div>`;loadAShare();
+  }else if(tab==="锁定"){
+    b.innerHTML=`<h3>锁定</h3><p class="muted">API密钥只保存在本机浏览器（localStorage），绝不上传服务器。换设备需重新填。只开交易权限，绝不开提现权限。</p>`;
+  }else if(tab==="数据源"){
+    const ds=JSON.parse(localStorage.getItem("quant_ds")||"{}");
+    b.innerHTML=`<h3>数据源预留</h3>
+    <div class="kv"><span>东方财富 A股行情/快讯</span><b class="up">已直连</b></div><div id="ashare2" class="muted">加载中…</div>
+    <div class="kv"><span>同花顺</span><b class="muted">待授权未接通</b></div>
+    <label>同花顺 Token（存本机）</label><input id="ds_ths" type="password" value="${ds.ths||""}">
+    <div class="kv"><span>Tushare</span><b class="muted">待授权未接通</b></div>
+    <label>Tushare Token（存本机）</label><input id="ds_ts" type="password" value="${ds.ts||""}">
+    <div class="kv"><span>AkShare</span><b class="muted">待授权未接通（需本地服务）</b></div>
+    <label>AkShare 本地服务地址</label><input id="ds_ak" value="${ds.ak||""}" placeholder="http://127.0.0.1:8080">
+    <div class="row"><button onclick="saveDS()">保存数据源配置</button></div>
+    <p class="muted">预留位：填好授权后后续版本接通，当前不假装已接通。</p>`;loadAShare("ashare2");
+  }else{
+    b.innerHTML=`<h3>${tab}</h3>`+COINS.map(c=>`<div class="kv"><span>${c}/USDT</span><b>${tickers[c]?pxFmt(tickers[c].last):"--"}</b></div>`).join("");
+  }
+}
+function saveDS(){localStorage.setItem("quant_ds",JSON.stringify({ths:document.getElementById("ds_ths").value,ts:document.getElementById("ds_ts").value,ak:document.getElementById("ds_ak").value}));alert("数据源配置已存本机")}
+async function loadAShare(id){
+  const el=document.getElementById(id||"ashare");if(!el)return;
+  try{const r=await fetch("https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&secids=1.000001,0.399001,0.399006&fields=f2,f3,f12,f14");
+    const j=await r.json(),d=j.data.diff;
+    el.innerHTML=d.map(x=>`<div class="kv"><span>${x.f14}</span><span>${x.f2} <span class="${x.f3>=0?"up":"dn"}">${x.f3>=0?"+":""}${x.f3}%</span></span></div>`).join("");
+  }catch(e){el.textContent="A股指数拉取失败，不编造"}
+}
+function compound(){
+  const P=+document.getElementById("cp").value,r=+document.getElementById("cr").value/100,
+        n=+document.getElementById("cn").value,d=+document.getElementById("cd").value,
+        target=+document.getElementById("ct").value;
+  let bal=P;const series=[P];let hit=null;
+  for(let i=1;i<=Math.max(n,1);i++){bal=bal*(1+r)+d;series.push(bal);if(hit===null&&bal>=target)hit=i}
+  let hit2=hit;
+  if(hit2===null&&r>0){let b2=bal;for(let i=n+1;i<=600;i++){b2=b2*(1+r)+d;if(b2>=target){hit2=i;break}}}
+  const invested=P+d*n;
+  document.getElementById("cout").innerHTML=
+    `<div class="kv"><span>期末金额</span><b class="up">${fmt(bal)} USDT</b></div>
+     <div class="kv"><span>总投入</span><b>${fmt(invested)} USDT</b></div>
+     <div class="kv"><span>复利收益</span><b>${fmt(bal-invested)} USDT</b></div>
+     <div class="kv"><span>达到目标 ${fmt(target,0)}U</span><b>${hit2?("第 "+hit2+" 期"):"600期内达不到"}</b></div>
+     <table style="margin-top:8px"><tr><th>期</th><th>余额</th></tr>${series.map((v,i)=>i%Math.ceil(series.length/8||1)===0||i===series.length-1?`<tr><td>第${i}期</td><td>${fmt(v)}</td></tr>`:"").join("")}</table>`;
+  const cv=document.getElementById("ccurve"),dpr=devicePixelRatio||1,W=cv.clientWidth,H=110;
+  cv.width=W*dpr;cv.height=H*dpr;const x=cv.getContext("2d");x.scale(dpr,dpr);
+  const mx=Math.max(...series);x.strokeStyle="#16c784";x.lineWidth=2;x.beginPath();
+  series.forEach((v,i)=>{const px=i/(series.length-1)*(W-16)+8,py=H-8-(v/mx)*(H-20);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
+}
+async function pick(c){cur=c;if(!candles[c])await loadCandles(c);renderCoins();drawK();renderAI()}
+async function loadAll(){
+  await loadTickers();await Promise.all(COINS.map(loadCandles));
+  renderCoins();drawK();renderAI();renderAcct();renderTabs();autoRun();
+}
+addEventListener("resize",drawK);
+loadAll();loadNews();
+setInterval(loadAll,60000);setInterval(loadNews,120000);
+</script></body></html>
