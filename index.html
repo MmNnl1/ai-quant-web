@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>量化交易终端 · 电脑版</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -91,9 +91,49 @@ input:focus,select:focus{outline:none;border-color:#4da3ff;box-shadow:0 0 0 2px 
  input,select{font-size:16px;padding:10px}
  .main{height:auto}
 }
+
+/* ===== 深度打磨：流畅度/排版/双端适配（借鉴 TradingView/Binance/OKX/FreqUI） ===== */
+:root{--bg:#0b0e14;--panel:#111722;--line:#1e2736;--txt:#d6deeb;--mut:#7a8699;--up:#16c784;--dn:#ea3943;--acc:#4da3ff}
+html{scrollbar-gutter:stable}
+body{font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overscroll-behavior:none}
+.panel,.left,.right,.bottom{min-width:0;min-height:0}
+.panel{scrollbar-gutter:stable;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+td,th,.kv b,.px,.gnum,input,button{font-variant-numeric:tabular-nums}
+td,th{white-space:nowrap}
+.charthead{flex-wrap:wrap;row-gap:4px}
+#kline,#kline2{display:block;touch-action:pan-y}
+.sigtrack{will-change:transform}
+button,.nav span,.tabs span,.tfbar button{transition:background-color .16s,color .16s,border-color .16s,box-shadow .16s,transform .08s}
+button:focus-visible,.nav span:focus-visible,.tabs span:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.kbdhint{color:var(--mut);font-size:11px;border:1px solid var(--line);border-radius:3px;padding:2px 7px;white-space:nowrap}
+.bottomnav{display:none}
+@media(min-width:1600px){body{font-size:14px}.main{grid-template-columns:340px 1fr;gap:10px;padding:10px}.panel{padding:12px}}
+@media(min-width:1024px) and (max-width:1279px){.main{grid-template-columns:280px 1fr}.bottom{grid-template-columns:1fr 1fr}.bottom .news{grid-column:1/-1}}
+@media(max-width:1023px){
+ body{padding-bottom:calc(58px + env(safe-area-inset-bottom))}
+ .nav{display:none}.kbdhint{display:none}
+ .bottomnav{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:50;
+  background:rgba(16,24,39,.97);backdrop-filter:blur(10px);border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom)}
+ .bottomnav button{background:none;border:0;border-radius:0;min-height:58px;font-size:14px;color:#9fb0c3;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:none!important}
+ .bottomnav button .ic{font-size:18px;line-height:1}
+ .bottomnav button.on{color:#fff;background:#1c2a42;box-shadow:inset 0 2px 0 var(--acc)!important}
+ button,.tabs span,.tfbar button{min-height:44px}
+ .tabs span{display:inline-flex;align-items:center}
+ tr.coin td{padding-top:13px;padding-bottom:13px}
+ .buy,.sell{min-height:52px;font-size:16px}
+ .main,.viewpage{padding-bottom:8px}
+ .charthead b,.charthead .px{font-size:19px}
+ #kline{min-height:260px}
+}
+@media(max-width:1023px) and (orientation:landscape){
+ .main{grid-template-columns:1fr 1.4fr}.bottom{grid-template-columns:1fr 1fr}
+ #kline{min-height:200px}
+}
 </style></head><body>
 <header class="top"><div class="logo">量化交易</div><nav class="nav"><span class="on" data-v="trade" onclick="showView('trade')">交易</span><span data-v="board" onclick="showView('board')">看板</span><span data-v="chart" onclick="showView('chart')">图表</span><span data-v="settings" onclick="showView('settings')">设置</span></nav>
-<div class="r"><span class="badge" style="background:#3a1418;color:#ff6b74">真实交易 · 真钱 · 盈亏自负</span><span id="clock" class="muted"></span><button onclick="loadAll()">刷新行情</button></div></header>
+<div class="r"><span class="kbdhint">快捷键 1-0切币 · B买 · S卖 · [ ]周期</span><span class="badge" style="background:#3a1418;color:#ff6b74">真实交易 · 真钱 · 盈亏自负</span><span id="clock" class="muted"></span><button onclick="loadAll()">刷新行情</button></div></header>
 <div class="main" id="view-trade">
   <div class="left">
     <section class="panel" style="flex:1.4"><div class="tabs" id="tabs"></div><div id="tabbody"></div></section>
@@ -171,6 +211,12 @@ input:focus,select:focus{outline:none;border-color:#4da3ff;box-shadow:0 0 0 2px 
   <div class="row"><button onclick="saveKeysFromSettings()">保存密钥到本机</button><button onclick="clearKeys();syncSettings()">清除密钥</button></div>
  </section>
 </div>
+<nav class="bottomnav" id="bottomnav">
+<button data-v="trade" class="on" onclick="showView('trade')"><span class="ic">⇅</span>交易</button>
+<button data-v="board" onclick="showView('board')"><span class="ic">▦</span>看板</button>
+<button data-v="chart" onclick="showView('chart')"><span class="ic">📈</span>图表</button>
+<button data-v="settings" onclick="showView('settings')"><span class="ic">⚙</span>设置</button>
+</nav>
 <script>
 const COINS=["BTC","ETH","SOL","XRP","DOGE","ADA","AVAX","LINK","DOT","LTC"];
 let cur="BTC",tickers={},candles={},scores={};
@@ -297,6 +343,7 @@ async function loadAShare(id){
   }catch(e){el.textContent="A股指数拉取失败，不编造"}
 }
 function compound(){
+  if(!document.getElementById("cp"))return;
   const P=+document.getElementById("cp").value,r=+document.getElementById("cr").value/100,
         n=+document.getElementById("cn").value,d=+document.getElementById("cd").value,
         target=+document.getElementById("ct").value;
@@ -325,9 +372,9 @@ function tweenNum(el,to,fmtFn,dur=650){
   if(!el)return;const from=parseFloat(el.dataset.v||"NaN");
   el.dataset.v=to;
   if(isNaN(from)||from===to){el.textContent=fmtFn(to);return}
-  const t0=performance.now();
+  const t0=performance.now();cancelAnimationFrame(el._raf||0);
   (function step(t){const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3);
-    el.textContent=fmtFn(from+(to-from)*e);if(k<1)requestAnimationFrame(step)})(t0);
+    el.textContent=fmtFn(from+(to-from)*e);if(k<1)el._raf=requestAnimationFrame(step)})(t0);
 }
 async function loadTickers(){
   try{
@@ -401,11 +448,24 @@ function scoreCoin(c){
 }
 function renderCoins(){
   const tb=document.getElementById("coins");
-  tb.innerHTML=COINS.map(c=>{const t=tickers[c],s=scores[c]?.score,f=flashDir[c];
-    return `<tr class="coin ${c===cur?"on":""} ${f>0?"flash-up":f<0?"flash-dn":""}" onclick="pick('${c}')">
-    <td>${c}/USDT</td><td>${t?pxFmt(t.last):"--"}</td>
-    <td class="${t&&t.chg>=0?"up":"dn"}">${t?(t.chg>=0?"+":"")+t.chg.toFixed(2)+"%":"--"}</td>
-    <td><span class="score ${s>=65?"hot":s<=35?"cold":""}">${s??"--"}</span></td></tr>`}).join("");
+  if(tb.children.length!==COINS.length||!tb.querySelector("tr.coin")){
+    tb.innerHTML=COINS.map(c=>`<tr class="coin" data-c="${c}" onclick="pick('${c}')">
+    <td>${c}/USDT</td><td class="c-px">--</td><td class="c-chg">--</td>
+    <td><span class="score">--</span></td></tr>`).join("");
+  }
+  /* 只更新变化的节点，不整表重绘（Binance/OKX式增量刷新，避免布局抖动） */
+  COINS.forEach((c,i)=>{const tr=tb.children[i],t=tickers[c],sc=scores[c]?.score,f=flashDir[c];
+    tr.classList.toggle("on",c===cur);
+    const px=tr.querySelector(".c-px"),chg=tr.querySelector(".c-chg"),badge=tr.querySelector(".score");
+    const pxTxt=t?pxFmt(t.last):"--";if(px.textContent!==pxTxt)px.textContent=pxTxt;
+    const chgTxt=t?(t.chg>=0?"+":"")+t.chg.toFixed(2)+"%":"--";
+    if(chg.textContent!==chgTxt)chg.textContent=chgTxt;
+    chg.className="c-chg "+(t&&t.chg>=0?"up":"dn");
+    const scTxt=sc==null?"--":String(sc);if(badge.textContent!==scTxt)badge.textContent=scTxt;
+    badge.className="score "+(sc>=65?"hot":sc<=35?"cold":"");
+    if(f){tr.classList.remove("flash-up","flash-dn");void tr.offsetWidth;
+      tr.classList.add(f>0?"flash-up":"flash-dn")}
+  });
   flashDir={};
   const t=tickers[cur];
   document.getElementById("pair").textContent=cur+"/USDT";
@@ -425,13 +485,14 @@ function renderSignalFlow(){
     const col=s.score>=65?"up":s.score<=35?"dn":"muted";
     const arrow=s.score>=65?"▲ 偏多":s.score<=35?"▼ 偏空":"● 中性";
     return `<span><b>${c}</b> ${pxFmt(t.last)} <span class="${col}">AI ${s.score}分 ${arrow}</span></span>`}).join("");
-  if(items)el.innerHTML=items+items; /* 双份无缝滚动 */
+  if(items&&el._sig!==items){el._sig=items;el.innerHTML=items+items} /* 双份无缝滚动；内容没变不重建，动画不跳 */
 }
 function drawK(){
   const cv=document.getElementById("kline");if(!cv)return;
   kAnim.t0=performance.now();
   cancelAnimationFrame(kAnim.raf);
   const frame=t=>{
+    if(document.hidden){kAnim.raf=requestAnimationFrame(frame);return} /* 后台暂停绘制省电 */
     if(t-(kAnim.last||0)>=33){kAnim.last=t; /* 约30帧/秒：最新价脉冲跳动，不烧CPU */
       paintK(Math.min(1,(t-kAnim.t0)/700),t)}
     kAnim.raf=requestAnimationFrame(frame);
@@ -455,7 +516,10 @@ function paintK(prog,now){
   for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=Y(v);
     x.strokeStyle="#182236";x.beginPath();x.moveTo(0,y);x.lineTo(cw,y);x.stroke();
     x.fillStyle="#7a8699";x.fillText(pxFmt(v),cw+6,y+4)}
-  const closes=cd.map(d=>d.c),ma7=ema(closes,7),ma25=ema(closes,25);
+  const closes=cd.map(d=>d.c);
+  const mk=cd.length+"|"+closes[closes.length-1];
+  if(paintK._mk!==mk){paintK._mk=mk;paintK._ma7=ema(closes,7);paintK._ma25=ema(closes,25)}
+  const ma7=paintK._ma7,ma25=paintK._ma25;
   const nShow=Math.max(2,Math.floor(cd.length*prog));
   cd.slice(0,nShow).forEach((d,i)=>{
     const cx=i*step+step/2,up=d.c>=d.o,col=up?"#16c784":"#ea3943";
@@ -534,19 +598,34 @@ function autoRun(){
 }
 setInterval(()=>{const el=document.getElementById("clock");
   if(el)el.textContent=new Date().toLocaleTimeString("zh-CN")},1000);
-setInterval(async()=>{await loadTickers();renderCoins()},10000); /* 10秒轻刷新：价格闪烁 */
+setInterval(async()=>{if(document.hidden)return;await loadTickers();renderCoins()},10000); /* 10秒轻刷新：价格闪烁 */
 
 async function pick(c){cur=c;if(!candles[c])await loadCandles(c);renderCoins();drawK();renderAI()}
+let _loading=false;
 async function loadAll(){
-  await loadTickers();await Promise.all(COINS.map(loadCandles));
+  if(_loading)return;_loading=true;
+  try{await loadTickers();await Promise.all(COINS.map(loadCandles));
   renderCoins();drawK();renderAI();renderAcct();renderTabs();autoRun();
+  }finally{_loading=false}
 }
-addEventListener("resize",drawK);
+let _rzT;addEventListener("resize",()=>{clearTimeout(_rzT);_rzT=setTimeout(drawK,120)});
+if(window.ResizeObserver){const _ro=new ResizeObserver(()=>{clearTimeout(_rzT);_rzT=setTimeout(drawK,80)});
+  ["kline","kline2"].forEach(id=>{const el=document.getElementById(id);if(el&&el.parentElement)_ro.observe(el.parentElement)})}
+addEventListener("keydown",e=>{
+  const tag=((e.target&&e.target.tagName)||"").toLowerCase();
+  if(tag==="input"||tag==="select"||tag==="textarea"||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(/^[0-9]$/.test(e.key)){pick(COINS[(+e.key+9)%10]);return}
+  const k=e.key.toLowerCase();
+  if(k==="b")realTrade(1);else if(k==="s")realTrade(-1);
+  else if(k==="["||k==="]"){const i=TFS.findIndex(t=>t[0]===tf);
+    setTf(TFS[(i+(k==="]"?1:TFS.length-1))%TFS.length][0])}
+});
 
 function showView(v){
   ["trade","board","chart","settings"].forEach(x=>{
     document.getElementById("view-"+x).style.display=(x===v)?(x==="trade"?"grid":"grid"):"none";});
   document.querySelectorAll(".nav span").forEach(el=>el.classList.toggle("on",el.dataset.v===v));
+  document.querySelectorAll(".bottomnav button").forEach(el=>el.classList.toggle("on",el.dataset.v===v));
   window._bigChart=(v==="chart");
   if(v==="board")renderBoard();
   if(v==="settings")syncSettings();
