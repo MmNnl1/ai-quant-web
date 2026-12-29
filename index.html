@@ -75,10 +75,26 @@ input,select{transition:border-color .2s,box-shadow .2s}
 input:focus,select:focus{outline:none;border-color:#4da3ff;box-shadow:0 0 0 2px rgba(77,163,255,.2)}
 ::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#243656;border-radius:4px}::-webkit-scrollbar-track{background:transparent}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+
+.viewpage{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px;height:calc(100vh - 42px);overflow:auto}
+#view-chart{grid-template-columns:1fr}
+.nav span,button,.tabs span,tr.coin{touch-action:manipulation;-webkit-tap-highlight-color:rgba(77,163,255,.25)}
+@media(max-width:1023px){
+ .viewpage{grid-template-columns:1fr;height:auto}
+ .top{flex-wrap:wrap;height:auto;padding:6px 10px;gap:8px}
+ .nav span{padding:10px 14px;font-size:15px}
+ .tabs span{padding:9px 12px;font-size:13px}
+ button{padding:10px 14px;font-size:14px}
+ .tfbar button{padding:8px 11px}
+ #clock{display:none}.badge{font-size:11px}
+ td{padding:10px 6px}
+ input,select{font-size:16px;padding:10px}
+ .main{height:auto}
+}
 </style></head><body>
-<header class="top"><div class="logo">量化交易</div><nav class="nav"><span class="on">交易</span><span>看板</span><span>图表</span><span>设置</span></nav>
+<header class="top"><div class="logo">量化交易</div><nav class="nav"><span class="on" data-v="trade" onclick="showView('trade')">交易</span><span data-v="board" onclick="showView('board')">看板</span><span data-v="chart" onclick="showView('chart')">图表</span><span data-v="settings" onclick="showView('settings')">设置</span></nav>
 <div class="r"><span class="badge" style="background:#3a1418;color:#ff6b74">真实交易 · 真钱 · 盈亏自负</span><span id="clock" class="muted"></span><button onclick="loadAll()">刷新行情</button></div></header>
-<div class="main">
+<div class="main" id="view-trade">
   <div class="left">
     <section class="panel" style="flex:1.4"><div class="tabs" id="tabs"></div><div id="tabbody"></div></section>
     <section class="panel" style="flex:1">
@@ -118,6 +134,42 @@ input:focus,select:focus{outline:none;border-color:#4da3ff;box-shadow:0 0 0 2px 
       <section class="panel news"><h3>实时新闻 <span class="muted">东方财富快讯</span></h3><div id="news" class="muted">加载中…</div></section>
     </div>
   </div>
+</div>
+
+<div class="viewpage" id="view-board" style="display:none">
+ <section class="panel"><h3>账户总览</h3>
+  <div class="kv"><span>USDT可用</span><b id="b-bal">未连接</b></div>
+  <div class="kv"><span>持仓市值(估)</span><b id="b-posval">--</b></div>
+  <div class="kv"><span>总资产(估)</span><b id="b-total">--</b></div>
+  <div class="kv"><span>AI自动交易</span><b id="b-auto">关</b></div>
+  <div class="row"><button onclick="loadBalance();setTimeout(renderBoard,800)">刷新余额</button><button onclick="showView('trade')">去交易</button></div>
+  <h3 style="margin-top:12px">持仓币种</h3><div id="b-pos" class="muted">填密钥后查余额显示</div>
+  <h3 style="margin-top:12px">最近下单记录</h3><div id="b-trades" class="muted">暂无</div>
+ </section>
+ <section class="panel"><h3>10币 AI信号总览</h3><div id="b-signals" class="muted">加载中…</div></section>
+</div>
+<div class="viewpage" id="view-chart" style="display:none">
+ <section class="panel chartwrap" style="height:100%">
+  <div class="charthead"><b id="pair2">BTC/USDT</b><span class="px" id="px2">--</span><span class="muted"><span class="livedot"></span>K线大图 · 欧易实时</span><span class="tfbar" id="tfbar2"></span></div>
+  <div class="tfbar" id="coinbar" style="margin:4px 0;flex-wrap:wrap"></div>
+  <canvas id="kline2" style="flex:1;width:100%;min-height:320px;background:#0b0e14;border-radius:4px"></canvas>
+ </section>
+</div>
+<div class="viewpage" id="view-settings" style="display:none">
+ <section class="panel"><h3>参数设置</h3>
+  <label>AI买入阈值 / 卖出阈值</label><div class="row"><input id="s-thBuy" type="number"><input id="s-thSell" type="number"></div>
+  <label>单笔上限 USDT / 止损% / 止盈%</label><div class="row"><input id="s-maxAmt" type="number"><input id="s-slPct" type="number"><input id="s-tpPct" type="number"></div>
+  <label>默认下单金额 USDT</label><input id="s-amt" type="number">
+  <div class="row"><button class="buy" onclick="saveSettings()">保存参数</button><button onclick="showView('trade')">回交易</button></div>
+  <div id="s-msg" class="muted"></div>
+ </section>
+ <section class="panel"><h3>密钥设置</h3>
+  <p class="red" style="font-size:12px">密钥只存本机浏览器，绝不上传。只开交易权限，绝不开提现！</p>
+  <label>欧易 API Key</label><input id="s-ak" type="password" autocomplete="off">
+  <label>Secret Key</label><input id="s-sk" type="password" autocomplete="off">
+  <label>Passphrase</label><input id="s-pp" type="password" autocomplete="off">
+  <div class="row"><button onclick="saveKeysFromSettings()">保存密钥到本机</button><button onclick="clearKeys();syncSettings()">清除密钥</button></div>
+ </section>
 </div>
 <script>
 const COINS=["BTC","ETH","SOL","XRP","DOGE","ADA","AVAX","LINK","DOT","LTC"];
@@ -387,7 +439,7 @@ function drawK(){
   kAnim.raf=requestAnimationFrame(frame);
 }
 function paintK(prog,now){
-  const cv=document.getElementById("kline"),cd=candles[cur];
+  const cv=document.getElementById(window._bigChart?"kline2":"kline"),cd=candles[cur];
   const dpr=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
   if(!W||!H)return;
   if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}
@@ -490,6 +542,62 @@ async function loadAll(){
   renderCoins();drawK();renderAI();renderAcct();renderTabs();autoRun();
 }
 addEventListener("resize",drawK);
+
+function showView(v){
+  ["trade","board","chart","settings"].forEach(x=>{
+    document.getElementById("view-"+x).style.display=(x===v)?(x==="trade"?"grid":"grid"):"none";});
+  document.querySelectorAll(".nav span").forEach(el=>el.classList.toggle("on",el.dataset.v===v));
+  window._bigChart=(v==="chart");
+  if(v==="board")renderBoard();
+  if(v==="settings")syncSettings();
+  if(v==="chart"){renderTfBar2();renderCoinBar();syncChartHead();drawK()}
+  if(v==="trade")drawK();
+  window.scrollTo(0,0);
+}
+function renderBoard(){
+  const pv=Object.entries(acct.pos).reduce((a,[c,p])=>a+p.qty*(tickers[c]?.last||p.avg),0);
+  document.getElementById("b-bal").textContent=keys?fmt(acct.bal)+" USDT":"未连接";
+  document.getElementById("b-posval").textContent=fmt(pv)+" USDT";
+  document.getElementById("b-total").textContent=fmt(acct.bal+pv)+" USDT";
+  document.getElementById("b-auto").textContent=acct.auto?"开":"关";
+  const rows=Object.entries(acct.pos).filter(([c])=>c!=="USDT");
+  document.getElementById("b-pos").innerHTML=rows.length?rows.map(([c,p])=>`<div class="kv"><span>${c}</span><b>${p.qty} \u2248 ${fmt(p.qty*(tickers[c]?.last||0))} USDT</b></div>`).join(""):(keys?"无币种持仓":"填密钥后查余额显示");
+  document.getElementById("b-trades").innerHTML=acct.trades.length?acct.trades.slice(0,10).map(t=>`<div class="kv"><span>${t.time} ${t.side>0?"买":"卖"} ${t.coin}</span><b>${fmt(t.amt,0)}U @ ${pxFmt(t.px)}</b></div>`).join(""):"暂无";
+  document.getElementById("b-signals").innerHTML=COINS.map(c=>{const sc=scores[c],t=tickers[c];
+    return `<div class="kv" onclick="pick('${c}');showView('trade')" style="cursor:pointer"><span>${c}/USDT ${t?pxFmt(t.last):"--"}</span><b class="${sc&&sc.score>=65?"up":sc&&sc.score<=35?"dn":""}">AI ${sc?sc.score+"分":"--"} ${sc?sc.advice:""}</b></div>`}).join("");
+}
+function renderTfBar2(){
+  document.getElementById("tfbar2").innerHTML=TFS.map(([v,l])=>`<button class="${v===tf?"on":""}" onclick="setTf('${v}');renderTfBar2()">${l}</button>`).join("");
+}
+function renderCoinBar(){
+  document.getElementById("coinbar").innerHTML=COINS.map(c=>`<button class="${c===cur?"on":""}" onclick="pick('${c}');renderCoinBar();syncChartHead()">${c}</button>`).join("");
+}
+function syncChartHead(){
+  document.getElementById("pair2").textContent=cur+"/USDT";
+  const t=tickers[cur];document.getElementById("px2").textContent=t?pxFmt(t.last):"--";
+}
+function syncSettings(){
+  ["thBuy","thSell","maxAmt","slPct","tpPct","amt"].forEach(id=>{
+    document.getElementById("s-"+id).value=document.getElementById(id).value;});
+  document.getElementById("s-ak").value=akEl.value;
+  document.getElementById("s-sk").value=skEl.value;
+  document.getElementById("s-pp").value=ppEl.value;
+}
+function saveSettings(){
+  ["thBuy","thSell","maxAmt","slPct","tpPct","amt"].forEach(id=>{
+    document.getElementById(id).value=document.getElementById("s-"+id).value;});
+  localStorage.setItem("quant_params",JSON.stringify(Object.fromEntries(
+    ["thBuy","thSell","maxAmt","slPct","tpPct","amt"].map(id=>[id,document.getElementById(id).value]))));
+  document.getElementById("s-msg").textContent="参数已保存 "+new Date().toLocaleTimeString("zh-CN");
+}
+function saveKeysFromSettings(){
+  akEl.value=document.getElementById("s-ak").value;
+  skEl.value=document.getElementById("s-sk").value;
+  ppEl.value=document.getElementById("s-pp").value;
+  saveKeys();document.getElementById("s-msg").textContent="密钥已存本机，未上传";
+}
+try{const _p=JSON.parse(localStorage.getItem("quant_params")||"null");
+  if(_p)Object.entries(_p).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.value=v});}catch(e){}
 renderTfBar();loadAll();loadNews();
 setInterval(loadAll,60000);setInterval(loadNews,120000);
 </script></body></html>
