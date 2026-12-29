@@ -177,7 +177,9 @@ button:focus-visible,.nav span:focus-visible,.tabs span:focus-visible{outline:2p
       <div id="lwc" style="flex:1;width:100%;min-height:260px"></div><canvas id="kline" style="display:none"></canvas><div class="sigstrip"><div class="sigtrack" id="sigtrack"><span class="muted">信号流加载中…</span></div></div>
     </section>
     <div class="bottom">
-      <section class="panel"><h3>AI推荐 <span id="aiscore" class="score">--</span></h3><div id="ai" class="muted">等待K线数据…</div></section>
+      <section class="panel"><h3>AI推荐 <span id="aiscore" class="score">--</span></h3><div id="ai" class="muted">等待K线数据…</div>
+      <div class="row" style="margin-top:8px"><button class="buy" id="aiModelBtn" onclick="aiModelAnalyze()">🤖 AI模型分析</button><button onclick="showView('settings')">填AI模型Key</button></div>
+      <div id="aimodel" class="muted" style="margin-top:6px;font-size:13px;line-height:1.6">本地指标打分在上方。填好AI模型Key后点「AI模型分析」，把当前币指标+新闻发给模型出建议。</div></section>
       <section class="panel"><h3>真实交易 <span class="red">真钱 · 盈亏自负</span></h3>
         <p class="red" style="font-size:12px">密钥只存本机浏览器，绝不上传服务器。只开交易权限，绝不开提现权限！</p>
         <label>欧易 API Key</label><input id="ak" type="password" autocomplete="off">
@@ -232,6 +234,21 @@ button:focus-visible,.nav span:focus-visible,.tabs span:focus-visible{outline:2p
   <div class="row"><button class="buy" onclick="saveSettings()">保存参数</button><button onclick="showView('trade')">回交易</button></div>
   <div id="s-msg" class="muted"></div>
  </section>
+ <section class="panel"><h3>AI模型设置（AI交易的大脑）</h3>
+  <p class="muted" style="font-size:12px">Key只存本机浏览器（localStorage），绝不写死、绝不上传我们的服务器。点「AI模型分析」时，只把当前币的K线指标和新闻标题发给你选的模型商；<b>交易所密钥永远不会发给AI模型</b>。没Key也能用上方本地指标打分。</p>
+  <label>模型商</label>
+  <select id="ai-provider" onchange="onAIProviderChange()" style="width:100%;background:#0b0e14;color:#fff;border:1px solid #2a3a55;padding:8px;border-radius:4px;min-height:44px">
+   <option value="gemini">Google Gemini（推荐，免费额度）</option>
+   <option value="amd">AMD Token Factory（OpenAI兼容）</option>
+   <option value="openai">OpenAI / 其他OpenAI兼容接口</option>
+  </select>
+  <label>接口地址 Base URL（Gemini固定官方地址；AMD/OpenAI兼容可改）</label><input id="ai-base" type="text" autocomplete="off" spellcheck="false">
+  <label>模型名</label><input id="ai-model" type="text" autocomplete="off" spellcheck="false">
+  <label>API Key（只存本机）</label><input id="ai-key" type="password" autocomplete="off">
+  <div class="row"><button class="buy" onclick="saveAIModel()">保存到本机</button><button onclick="aiModelTest()">测试连接</button><button onclick="clearAIModel()">清除Key</button></div>
+  <div id="ai-msg" class="muted" style="font-size:12px"></div>
+  <p class="muted" style="font-size:12px">Key怎么拿：Gemini去 Google AI Studio 建API Key；AMD去 developer.amd.com.cn 的 Token Factory 建Key；OpenAI去 platform.openai.com 建Key（官方接口浏览器直连可能被跨域拦，可填支持跨域的兼容接口地址）。详见教程/帮助第⑩章。</p>
+ </section>
  <section class="panel"><h3>交易所密钥设置 <button class="helpbtn" onclick="openHelp()">教程/帮助</button></h3>
   <p class="red" style="font-size:12px">所有密钥只存本机浏览器（localStorage），绝不上传服务器。每个交易所都只开交易权限，绝不开提现权限！不会填先点上面教程。</p>
   <div id="exlist"></div>
@@ -280,6 +297,13 @@ button:focus-visible,.nav span:focus-visible,.tabs span:focus-visible{outline:2p
    <li>开启后AI评分达到阈值会自动用真钱下单，同币10分钟内不重复下单。</li>
    <li>随时点红色<b>紧急停止</b>关掉自动（已下的单不受影响，可去挂单里撤）。</li>
    <li>建议先小单笔上限试几天，别一上来大额。</li></ol></details>
+  <details><summary>⑩ AI模型怎么接（让AI帮你分析）</summary><ol>
+   <li>底部<b>设置</b> → <b>AI模型设置</b>，选模型商：Gemini（推荐）/ AMD Token Factory / OpenAI兼容。</li>
+   <li>拿Key：Gemini在 Google AI Studio（aistudio.google.com）点 Get API key 创建；AMD在 developer.amd.com.cn 登录后进 Token Factory 创建Key；OpenAI在 platform.openai.com 的 API keys 里创建。</li>
+   <li>把Key粘贴进设置页，模型名可改，点<b>保存到本机</b>，再点<b>测试连接</b>，显示成功就是通了。</li>
+   <li>回<b>交易</b>页选好币，点AI推荐下面的<b>🤖 AI模型分析</b>，模型会结合K线指标和最新新闻给出买卖建议、理由和风险。</li>
+   <li>Key只存在你自己浏览器里，只在你点分析时发给模型商验证身份；交易所密钥不会发给AI。没Key时页面用本地指标打分，照样能看。</li>
+   <li>注意：AI建议只是参考、可能出错，真实下单前自己再确认，盈亏自负。</li></ol></details>
   <details><summary>⑨ 风险提醒</summary>
    <p>币圈波动大，可能亏本金；AI评分、新闻都只是参考。不要借钱炒币，不要把密钥发给任何人，提现权限永远别开。页面只在你浏览器里用你的密钥直连交易所下单，不经任何服务器。</p></details>
  </div>
@@ -358,6 +382,7 @@ function toggleAuto(el){
 }
 function emergencyStop(){acct.auto=false;document.getElementById("auto").checked=false;tmsg("已紧急停止自动交易（已下订单不受影响，可在挂单里撤单）")}
 let lastAuto={};
+let latestNews=[],latestNewsSrc="";
 function escH(t){return String(t||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 async function fetchTO(u,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms||8000);
  try{return await fetch(u,{signal:c.signal})}finally{clearTimeout(t)}}
@@ -376,6 +401,7 @@ async function loadNews(){
   const el=document.getElementById("news"),src=document.getElementById("newsrc");
   for(const s of NEWS_SOURCES){
     try{const list=await s.get();if(!list.length)continue;
+      latestNews=list;latestNewsSrc=s.name;
       if(src)src.textContent=s.name+" · "+new Date().toLocaleTimeString("zh-CN");
       el.innerHTML=list.map(n=>`<div>${n.url?`<a href="${escH(n.url)}" target="_blank" rel="noopener">${escH(n.t)}</a>`:escH(n.t)}<br><small>${escH(n.time)}</small></div>`).join("");
       return;
@@ -544,7 +570,7 @@ function renderTfBar(){
   document.getElementById("tfLabel").textContent=(TFS.find(t=>t[0]===tf)||[])[1]||tf;
 }
 async function setTf(v){
-  if(v===tf)return;tf=v;renderTfBar();
+  if(v===tf)return;tf=v;renderTfBar();aiModelStale();
   document.getElementById("kmsg").textContent="切换周期加载中…";
   candles={};scores={};drawK();renderAI();
   await Promise.all(COINS.map(loadCandles));
@@ -733,7 +759,7 @@ setInterval(()=>{const el=document.getElementById("clock");
   if(el)el.textContent=new Date().toLocaleTimeString("zh-CN")},1000);
 setInterval(async()=>{if(document.hidden)return;await loadTickers();renderCoins();checkAlerts()},10000); /* 10秒轻刷新：价格闪烁 */
 
-async function pick(c){cur=c;if(!candles[c])await loadCandles(c);renderCoins();drawK();renderAI()}
+async function pick(c){cur=c;aiModelStale();if(!candles[c])await loadCandles(c);renderCoins();drawK();renderAI()}
 let _loading=false;
 async function loadAll(){
   if(_loading)return;_loading=true;
@@ -761,7 +787,7 @@ function showView(v){
   document.querySelectorAll(".bottomnav button").forEach(el=>el.classList.toggle("on",el.dataset.v===v));
   window._bigChart=(v==="chart");
   if(v==="board")renderBoard();
-  if(v==="settings"){syncSettings();renderExchanges()}
+  if(v==="settings"){syncSettings();renderExchanges();renderAIModelSettings()}
   if(v==="chart"){renderTfBar2();renderCoinBar();syncChartHead();
     if(!candles[cur]||!candles[cur].length){loadCandles(cur).then(()=>{drawK();syncChartHead()})}}
   window.scrollTo(0,0);
@@ -815,6 +841,152 @@ try{const _p=JSON.parse(localStorage.getItem("quant_params")||"null");
 /* ===== 教程弹窗 ===== */
 function openHelp(){document.getElementById("helpmodal").classList.add("open")}
 function closeHelp(){document.getElementById("helpmodal").classList.remove("open")}
+
+/* ===== AI模型接入（Gemini / AMD Token Factory / OpenAI兼容）Key只存本机 ===== */
+const AI_PROVIDERS={
+ gemini:{name:"Google Gemini",base:"https://generativelanguage.googleapis.com/v1beta",model:"gemini-flash-lite-latest"},
+ amd:{name:"AMD Token Factory",base:"https://developer.amd.com.cn/radeon/api/v1",model:"DeepSeek-V4.1-Flash"},
+ openai:{name:"OpenAI兼容接口",base:"https://api.openai.com/v1",model:"gpt-4o-mini"}
+};
+function getAIModels(){try{return JSON.parse(localStorage.getItem("quant_ai_models")||"{}")}catch(e){return{}}}
+function getAIModelCfg(){
+  const all=getAIModels(),prov=all.active||"gemini",d=AI_PROVIDERS[prov],saved=all[prov]||{};
+  return {provider:prov,name:d.name,base:(saved.base||d.base).replace(/\/+$/,""),model:saved.model||d.model,key:(saved.key||"").trim()};
+}
+function aiMsg(m){const e=document.getElementById("ai-msg");if(e)e.textContent=m}
+function renderAIModelSettings(){
+  const cfg=getAIModelCfg(),g=id=>document.getElementById(id);
+  if(!g("ai-provider"))return;
+  g("ai-provider").value=cfg.provider;g("ai-base").value=cfg.base;
+  g("ai-model").value=cfg.model;g("ai-key").value=cfg.key;
+  aiMsg(cfg.key?("当前："+cfg.name+" · "+cfg.model+" · Key已存本机（"+cfg.key.slice(0,4)+"…）"):"当前还没填Key：AI推荐区先用本地指标打分，填Key后可点AI模型分析。");
+  renderAIModelStatus();
+}
+function onAIProviderChange(){
+  const prov=document.getElementById("ai-provider").value,all=getAIModels();
+  all.active=prov;localStorage.setItem("quant_ai_models",JSON.stringify(all));
+  renderAIModelSettings();
+}
+function saveAIModel(){
+  const g=id=>document.getElementById(id),prov=g("ai-provider").value,all=getAIModels();
+  all.active=prov;
+  all[prov]={base:g("ai-base").value.trim(),model:g("ai-model").value.trim(),key:g("ai-key").value.trim()};
+  localStorage.setItem("quant_ai_models",JSON.stringify(all));
+  aiMsg(all[prov].key?"AI模型Key已存本机浏览器，未上传任何服务器。点测试连接试试。":"已保存（还没填Key，将继续用本地指标打分）");
+  renderAIModelStatus();
+}
+function clearAIModel(){
+  const prov=document.getElementById("ai-provider").value,all=getAIModels();
+  if(all[prov])all[prov].key="";
+  localStorage.setItem("quant_ai_models",JSON.stringify(all));
+  document.getElementById("ai-key").value="";aiMsg("该模型商的Key已清除");renderAIModelStatus();
+}
+function renderAIModelStatus(){
+  const el=document.getElementById("aimodel");if(!el||el.dataset.busy==="1")return;
+  const cfg=getAIModelCfg();
+  el.innerHTML=cfg.key
+    ?"已接AI模型：<b>"+escH(cfg.name)+"</b> · "+escH(cfg.model)+"。点上方按钮，模型结合指标+新闻出建议（只发指标和新闻标题，不发交易所密钥）。"
+    :"还没填AI模型Key：上方是本地指标打分。去<b>设置→AI模型设置</b>填Gemini/AMD/OpenAI的Key，就能让AI模型结合新闻分析。";
+}
+function aiModelStale(){
+  const el=document.getElementById("aimodel");
+  if(el&&el.dataset.done==="1"){el.dataset.done="";renderAIModelStatus()}
+}
+function buildAIPrompt(){
+  const sc=scores[cur],t=tickers[cur],cd=candles[cur]||[];
+  const tfLab=(TFS.find(x=>x[0]===tf)||[])[1]||tf;
+  const closes=cd.slice(-30).map(d=>+d.c.toFixed(6));
+  const hi=cd.length?Math.max(...cd.slice(-30).map(d=>d.h)):0,lo=cd.length?Math.min(...cd.slice(-30).map(d=>d.l)):0;
+  const news=(latestNews||[]).slice(0,8).map((n,i)=>(i+1)+". "+n.t).join("\n")||"（暂无新闻数据，不要编造新闻）";
+  return "你是一名谨慎的加密货币交易分析师。基于下面真实数据分析 "+cur+"/USDT，只给参考建议，不保证收益。\n"
+   +"周期："+tfLab+"K线；现价："+(t?pxFmt(t.last):"未知")+" USDT；24h涨跌："+(t?t.chg.toFixed(2)+"%":"未知")+"\n"
+   +"本地指标打分："+(sc?sc.score+"/100（"+sc.advice+"）":"暂无")+"\n"
+   +"指标明细："+(sc?sc.parts.map(p=>p[0]+" "+p[1].toFixed(0)+"/"+p[2]+"（"+p[3]+"）").join("；"):"暂无")+"\n"
+   +"RSI："+(sc?sc.rsi.toFixed(0):"未知")+"；参考入场区："+(sc?pxFmt(sc.entry[0])+"~"+pxFmt(sc.entry[1]):"未知")
+   +"；参考止损："+(sc?pxFmt(sc.sl):"未知")+"；参考止盈："+(sc?pxFmt(sc.tp):"未知")+"\n"
+   +"近30根K线收盘价："+closes.join(", ")+"\n近30根最高/最低："+pxFmt(hi)+" / "+pxFmt(lo)+"\n"
+   +"最新新闻标题（来源："+(latestNewsSrc||"未知")+"）：\n"+news+"\n\n"
+   +"请用中文按这个格式回答（简洁，不要编造数据里没有的消息）：\n"
+   +"【结论】买入 / 卖出 / 观望（三选一）+ 置信度（低/中/高）\n"
+   +"【理由】结合指标和新闻，3条以内\n"
+   +"【风险】最需要注意的2个风险\n"
+   +"【操作参考】仓位大小、入场/止损/止盈参考价（没有把握就写观望等信号）";
+}
+function parseAIResponse(provider,j){
+  if(provider==="gemini"){
+    const parts=j?.candidates?.[0]?.content?.parts||[];
+    return parts.map(p=>p.text||"").join("").trim();
+  }
+  const c=j?.choices?.[0]?.message?.content;
+  return (typeof c==="string"?c:"").trim();
+}
+async function callAIModel(prompt){
+  const cfg=getAIModelCfg();
+  if(!cfg.key)throw new Error("NO_KEY");
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),60000);
+  try{
+    let r;
+    if(cfg.provider==="gemini"){
+      r=await fetch(cfg.base+"/models/"+encodeURIComponent(cfg.model)+":generateContent",{
+        method:"POST",signal:ctrl.signal,
+        headers:{"Content-Type":"application/json","x-goog-api-key":cfg.key},
+        body:JSON.stringify({contents:[{parts:[{text:prompt}]}],
+          generationConfig:{temperature:0.4,maxOutputTokens:1200}})});
+    }else{
+      r=await fetch(cfg.base+"/chat/completions",{
+        method:"POST",signal:ctrl.signal,
+        headers:{"Content-Type":"application/json","Authorization":"Bearer "+cfg.key},
+        body:JSON.stringify({model:cfg.model,temperature:0.4,max_tokens:1200,
+          messages:[{role:"system",content:"你是谨慎的加密货币交易分析师，只给参考建议，不保证收益。"},{role:"user",content:prompt}]})});
+    }
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok){
+      const m=j?.error?.message||j?.message||("HTTP "+r.status);
+      throw new Error(cfg.name+"返回错误："+String(m).slice(0,200)+"（检查Key、模型名和额度）");
+    }
+    const text=parseAIResponse(cfg.provider,j);
+    if(!text)throw new Error(cfg.name+"返回了空内容，换个模型名再试");
+    return {text,cfg};
+  }catch(e){
+    if(e.name==="AbortError")throw new Error("AI模型响应超时（60秒），稍后再试");
+    if(e instanceof TypeError)throw new Error("连不上"+cfg.name+"（可能是浏览器跨域CORS被拦或网络问题）。Gemini一般可直连；OpenAI官方接口常拦浏览器，可换支持跨域的兼容接口地址。");
+    throw e;
+  }finally{clearTimeout(timer)}
+}
+async function aiModelTest(){
+  saveAIModel();
+  const cfg=getAIModelCfg();
+  if(!cfg.key){aiMsg("先填Key再测试");return}
+  aiMsg("正在测试 "+cfg.name+" · "+cfg.model+" …");
+  try{const {text}=await callAIModel("只回复两个字：成功");
+    aiMsg("✅ 连接成功，模型回复："+text.slice(0,40));
+  }catch(e){aiMsg("❌ "+e.message)}
+}
+async function aiModelAnalyze(){
+  const el=document.getElementById("aimodel"),btn=document.getElementById("aiModelBtn"),cfg=getAIModelCfg(),sc=scores[cur];
+  if(!cfg.key){
+    el.innerHTML="还没填AI模型Key，先看本地指标打分：<b>"+cur+"/USDT "+(sc?sc.score+"分 · "+escH(sc.advice):"数据加载中")+"</b>。"
+      +(sc?"<br>"+sc.parts.map(p=>escH(p[0])+" "+p[1].toFixed(0)+"/"+p[2]).join(" · "):"")
+      +"<br>去 <b>设置→AI模型设置</b> 填Gemini/AMD/OpenAI的Key（只存本机），就能让AI模型结合新闻给建议。";
+    return;
+  }
+  if(!sc){el.textContent="K线数据还没加载好，等几秒再点。";return}
+  el.dataset.busy="1";if(btn){btn.disabled=true;btn.textContent="🤖 分析中…"}
+  el.innerHTML="正在把 "+cur+" 的指标+新闻标题发给 <b>"+escH(cfg.name)+" · "+escH(cfg.model)+"</b> 分析…（不发交易所密钥）";
+  try{
+    const {text}=await callAIModel(buildAIPrompt());
+    el.dataset.done="1";
+    el.innerHTML="<b>🤖 "+escH(cfg.name)+" · "+escH(cfg.model)+" 分析 "+cur+"/USDT</b> <span class=\"muted\">"
+      +new Date().toLocaleTimeString("zh-CN")+"</span><div style=\"white-space:pre-wrap;margin-top:4px\">"+escH(text)+"</div>"
+      +"<p class=\"muted\" style=\"font-size:12px\">AI建议只是参考、可能出错，真实下单自己确认，盈亏自负。</p>";
+  }catch(e){
+    el.innerHTML="<span class=\"red\">AI分析失败："+escH(e.message)+"</span><br>本地指标打分仍可用：<b>"+cur+" "+sc.score+"分 · "+escH(sc.advice)+"</b>";
+  }finally{
+    el.dataset.busy="";if(btn){btn.disabled=false;btn.textContent="🤖 AI模型分析"}
+  }
+}
+renderAIModelStatus();
+
 
 /* ===== 多交易所密钥（存本机）+ 已接入直连下单 ===== */
 const EXCHANGES=[
